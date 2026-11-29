@@ -1,11 +1,13 @@
 package com.expenseassistant.assistant.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.expenseassistant.common.exception.PendingActionExpiredException;
 import com.expenseassistant.common.exception.ResourceNotFoundException;
+import com.expenseassistant.expense.dto.CreateExpenseRequest;
 import com.expenseassistant.expense.dto.UpdateExpenseRequest;
 import com.expenseassistant.expense.entity.ExpenseCategory;
 import com.expenseassistant.expense.service.ExpenseService;
@@ -39,6 +41,34 @@ class PendingActionServiceTest {
         properties.setTtlMinutes(10);
         Clock clock = Clock.fixed(Instant.parse("2026-11-25T12:00:00Z"), ZoneOffset.UTC);
         service = new PendingActionService(expenseService, properties, clock);
+    }
+
+    @Test
+    void findLatestActiveForConversation_returnsNewest() {
+        CreateExpenseRequest request =
+                new CreateExpenseRequest(new BigDecimal("100"), ExpenseCategory.FOOD, null, LocalDate.of(2026, 11, 24));
+        UUID older = service.create(USER_ID, 9L, PendingActionType.CREATE_EXPENSE, new CreateExpensePayload(request), "A?")
+                .id();
+        UUID newer = service.create(USER_ID, 9L, PendingActionType.CREATE_EXPENSE, new CreateExpensePayload(request), "B?")
+                .id();
+
+        var latest = service.findLatestActiveForConversation(USER_ID, 9L);
+
+        assertThat(latest).isPresent();
+        assertThat(latest.get().actionId()).isEqualTo(newer);
+        assertThat(latest.get().actionId()).isNotEqualTo(older);
+    }
+
+    @Test
+    void createConfirmCreate_callsExpenseServiceOnce() {
+        CreateExpenseRequest request =
+                new CreateExpenseRequest(new BigDecimal("450"), ExpenseCategory.FOOD, "Lunch", LocalDate.of(2026, 11, 24));
+        UUID id = service.create(USER_ID, null, PendingActionType.CREATE_EXPENSE, new CreateExpensePayload(request), "Add?")
+                .id();
+
+        service.confirm(USER_ID, id);
+
+        verify(expenseService).create(USER_ID, request);
     }
 
     @Test

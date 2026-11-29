@@ -1,29 +1,19 @@
-# AI Expense Assistant — Frontend (Stage 4)
+# AI Expense Assistant — Frontend
 
-React + TypeScript + Vite SPA for manual expense and analytics UI (no auth; dev backend supplies user via `dev` profile).
+React + TypeScript + Vite SPA for expenses, analytics, and the AI assistant.
 
-## Setup
+## Configuration
 
-```bash
-cd frontend
-cp .env.example .env.development   # if needed
-npm install
-```
-
-### Environment
-
-| Variable | Example | Purpose |
+| Variable | Default | Purpose |
 |----------|---------|---------|
-| `VITE_API_BASE_URL` | `http://localhost:8080/api/v1` | REST client base path |
-| `VITE_DEV_USER_ID` | `1` (optional) | Sends `X-Dev-User-Id` for two-user isolation tests |
+| `VITE_API_BASE_URL` | `http://localhost:8080/api/v1` | Backend API base (required) |
 
-Actuator health checks use the same host with `/api/v1` stripped.
+Authentication uses JWT: register or sign in at `/login`; the access token is stored in `sessionStorage` and sent as `Authorization: Bearer …` on API calls.
 
-## Run
+## Scripts
 
 ```bash
-npm run dev    # default http://localhost:5173
+npm install
+npm run dev
 npm run build
 ```
-
-Backend must run with `spring.profiles.active=dev` and CORS allowing the Vite origin.

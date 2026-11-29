@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.expenseassistant.assistant.dto.PendingActionResponse;
 import com.expenseassistant.assistant.service.ChatTurnContext;
+import com.expenseassistant.assistant.service.CreateExpensePayload;
 import com.expenseassistant.assistant.service.CreatedPendingAction;
 import com.expenseassistant.assistant.service.DeleteExpensePayload;
 import com.expenseassistant.assistant.service.PendingActionFormatter;
@@ -138,41 +139,37 @@ class ExpenseToolsTest {
     }
 
     @Test
-    void addExpense_success() {
+    void proposeExpenseCreation_createsPendingAction_doesNotCreate() {
         LocalDate date = LocalDate.of(2026, 11, 24);
-        ExpenseResponse saved =
-                new ExpenseResponse(10L, new BigDecimal("500"), ExpenseCategory.FOOD, "Dinner", date, Instant.now(), Instant.now());
-        when(expenseService.create(eq(1L), any(CreateExpenseRequest.class))).thenReturn(saved);
+        CreateExpenseRequest request =
+                new CreateExpenseRequest(new BigDecimal("500"), ExpenseCategory.FOOD, "Dinner", date);
+        UUID actionId = UUID.randomUUID();
+        Instant expires = Instant.parse("2026-11-25T12:10:00Z");
+        String summary = pendingActionFormatter.formatCreate(request);
+        when(pendingActionService.create(
+                        eq(1L),
+                        isNull(),
+                        eq(PendingActionType.CREATE_EXPENSE),
+                        eq(new CreateExpensePayload(request)),
+                        eq(summary)))
+                .thenReturn(new CreatedPendingAction(actionId, expires, PendingActionType.CREATE_EXPENSE, summary));
 
-        ToolOutcome<ToolResults.ExpenseResult> outcome =
-                expenseTools.addExpense(new BigDecimal("500"), "FOOD", "Dinner", "2026-11-24", USER1);
+        ToolOutcome<PendingResult> outcome =
+                expenseTools.proposeExpenseCreation(new BigDecimal("500"), "FOOD", "Dinner", "2026-11-24", USER1);
 
-        assertThat(outcome.success().id()).isEqualTo(10L);
-        assertThat(outcome.success().category()).isEqualTo("FOOD");
+        assertThat(outcome.error()).isNull();
+        assertThat(outcome.success().type()).isEqualTo("CREATE_EXPENSE");
+        verify(expenseService, never()).create(any(), any());
     }
 
     @Test
-    void addExpense_validationFailure_returnsErrorWithFields() {
-        when(expenseService.create(eq(1L), any()))
-                .thenThrow(new ValidationFailedException(
-                        "Request validation failed",
-                        List.of(new FieldError("amount", "must be greater than 0"))));
-
-        ToolOutcome<ToolResults.ExpenseResult> outcome =
-                expenseTools.addExpense(BigDecimal.ZERO, "FOOD", null, "2026-11-24", USER1);
-
-        assertThat(outcome.error().code()).isEqualTo("VALIDATION_ERROR");
-        assertThat(outcome.error().message()).contains("amount");
-        verify(expenseService).create(eq(1L), any());
-    }
-
-    @Test
-    void addExpense_invalidCategory_neverCallsCreate() {
-        ToolOutcome<ToolResults.ExpenseResult> outcome =
-                expenseTools.addExpense(new BigDecimal("10"), "BAD", null, "2026-11-24", USER1);
+    void proposeExpenseCreation_invalidCategory_neverCallsCreate() {
+        ToolOutcome<PendingResult> outcome =
+                expenseTools.proposeExpenseCreation(new BigDecimal("10"), "BAD", null, "2026-11-24", USER1);
 
         assertThat(outcome.error().code()).isEqualTo("INVALID_CATEGORY");
         verify(expenseService, never()).create(any(), any());
+        verify(pendingActionService, never()).create(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -182,9 +179,9 @@ class ExpenseToolsTest {
     }
 
     @Test
-    void addExpense_exposedParamsExcludeUserId() throws NoSuchMethodException {
+    void proposeExpenseCreation_exposedParamsExcludeUserId() throws NoSuchMethodException {
         assertToolParamCount(
-                "addExpense",
+                "proposeExpenseCreation",
                 4,
                 BigDecimal.class,
                 String.class,

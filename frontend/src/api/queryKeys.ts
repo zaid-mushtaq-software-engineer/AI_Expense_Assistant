@@ -14,4 +14,8 @@ export const queryKeys = {
   analyticsMonthly: (year: number, month: number) => ['analytics', 'monthly', year, month] as const,
   analyticsRange: (from: string, to: string, kind: string) =>
     ['analytics', 'range', from, to, kind] as const,
+  conversations: (page: number, size: number) => ['conversations', page, size] as const,
+  conversation: (id: number) => ['conversation', id] as const,
+  conversationMessages: (id: number, page: number, size: number) =>
+    ['conversationMessages', id, page, size] as const,
 }

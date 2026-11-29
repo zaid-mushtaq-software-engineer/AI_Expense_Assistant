@@ -1,0 +1,46 @@
+.card {
+  max-width: 620px;
+  align-self: flex-start;
+  background: var(--warn-soft);
+  border: 1px solid #f3d38a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 18px 0;
+}
+
+.summary {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.meta {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.expired {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.err {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.warn {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+
+.warn:hover {
+  filter: brightness(0.95);
+}

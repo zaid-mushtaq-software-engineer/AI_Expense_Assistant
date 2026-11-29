@@ -16,8 +16,8 @@ import { resolveRange, type RangePreset } from './rangePresets'
 import { useAnalyticsReport } from './hooks/useAnalyticsReport'
 import { MonthlyBars, monthlyBarsFromSummaries } from './MonthlyBars'
 import { getLastSixMonthPairs } from './hooks/useLastSixMonths'
+import { PageHeader } from '../../components/PageHeader'
 import styles from './AnalyticsPage.module.css'
-import dashStyles from '../dashboard/DashboardPage.module.css'
 
 export function AnalyticsPage() {
   const [preset, setPreset] = useState<RangePreset>('this-month')
@@ -55,12 +55,7 @@ export function AnalyticsPage() {
 
   return (
     <div>
-      <div className={styles.top}>
-        <div>
-          <h1>Analytics</h1>
-          <p className={styles.sub}>Totals, categories, and trends</p>
-        </div>
-      </div>
+      <PageHeader title="Analytics" subtitle="Totals, categories, and trends for any date range" />
 
       <RangePicker
         preset={preset}
@@ -103,15 +98,15 @@ export function AnalyticsPage() {
             </div>
           </div>
 
-          <section className={dashStyles.card} style={{ marginBottom: 16 }}>
+          <section className={styles.sectionCard}>
             <h2>By category</h2>
             <CategoryDonut categories={report.data.categories} />
-            <table className={dashStyles.table}>
+            <table className={styles.table}>
               <thead>
                 <tr>
                   <th>Category</th>
-                  <th className={dashStyles.right}>%</th>
-                  <th className={dashStyles.right}>Amount</th>
+                  <th className={styles.right}>%</th>
+                  <th className={styles.right}>Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,8 +118,8 @@ export function AnalyticsPage() {
                     }
                   >
                     <td>{CATEGORY_LABELS[c.category]}</td>
-                    <td className={`${dashStyles.right} num`}>{c.percentage.toFixed(2)}%</td>
-                    <td className={dashStyles.right}>
+                    <td className={`${styles.right} num`}>{c.percentage.toFixed(2)}%</td>
+                    <td className={styles.right}>
                       <MoneyText amount={c.amount} />
                     </td>
                   </tr>
@@ -133,10 +128,10 @@ export function AnalyticsPage() {
             </table>
           </section>
 
-          <section className={dashStyles.card} style={{ marginBottom: 16 }}>
+          <section className={styles.sectionCard}>
             <h2>Largest expenses</h2>
             {report.data.topExpenses.length === 0 && (
-              <p style={{ color: 'var(--mut)' }}>No expenses in this range.</p>
+              <p style={{ color: 'var(--text-muted)' }}>No expenses in this range.</p>
             )}
             <ul className={styles.topList}>
               {report.data.topExpenses.map((e) => (
@@ -152,7 +147,7 @@ export function AnalyticsPage() {
         </>
       )}
 
-      <section className={dashStyles.card}>
+      <section className={styles.sectionCard}>
         <h2>Monthly overview</h2>
         {monthlyOverview.data && (
           <p className={styles.sub}>

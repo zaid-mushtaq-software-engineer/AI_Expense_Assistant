@@ -1,5 +1,6 @@
 package com.expenseassistant.assistant.service;
 
+import com.expenseassistant.expense.dto.CreateExpenseRequest;
 import com.expenseassistant.expense.dto.ExpenseResponse;
 import com.expenseassistant.expense.dto.UpdateExpenseRequest;
 import java.math.BigDecimal;
@@ -16,6 +17,16 @@ public class PendingActionFormatter {
 
     private static final DateTimeFormatter DISPLAY_DATE =
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+
+    public String formatCreate(CreateExpenseRequest request) {
+        String desc = descriptionLabel(request.description());
+        return "Add %s %s (%s) on %s?"
+                .formatted(
+                        formatAmount(request.amount()),
+                        desc,
+                        request.category().name(),
+                        DISPLAY_DATE.format(request.expenseDate()));
+    }
 
     public String formatDelete(ExpenseResponse expense) {
         String desc = descriptionLabel(expense.description());
@@ -50,6 +61,10 @@ public class PendingActionFormatter {
                                     DISPLAY_DATE.format(after.expenseDate())));
         }
         return "Update expense #" + before.id() + ": " + String.join("; ", changes) + "?";
+    }
+
+    public String confirmCreateMessage(String summary) {
+        return "Added: " + stripTrailingQuestion(summary);
     }
 
     public String confirmDeleteMessage(String summary) {

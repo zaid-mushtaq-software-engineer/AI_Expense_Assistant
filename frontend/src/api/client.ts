@@ -1,3 +1,4 @@
+import { getAccessToken, notifyUnauthorized } from '../auth/authToken'
 import type { ErrorResponse } from '../types/api'
 
 export class ApiError extends Error {
@@ -20,11 +21,11 @@ function apiBase(): string {
   return base.replace(/\/$/, '')
 }
 
-function devHeaders(): HeadersInit {
+function authHeaders(): HeadersInit {
   const headers: HeadersInit = { Accept: 'application/json' }
-  const devUserId = import.meta.env.VITE_DEV_USER_ID
-  if (devUserId) {
-    headers['X-Dev-User-Id'] = String(devUserId)
+  const token = getAccessToken()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
   }
   return headers
 }
@@ -45,6 +46,19 @@ async function parseError(response: Response, path: string): Promise<ApiError> {
   return new ApiError(body)
 }
 
+async function handleResponse<T>(response: Response, path: string): Promise<T> {
+  if (response.status === 401 && getAccessToken()) {
+    notifyUnauthorized()
+  }
+  if (!response.ok) {
+    throw await parseError(response, path)
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return response.json() as Promise<T>
+}
+
 export async function apiGet<T>(path: string, query?: Record<string, string | number | undefined>): Promise<T> {
   const url = new URL(`${apiBase()}${path.startsWith('/') ? path : `/${path}`}`)
   if (query) {
@@ -54,46 +68,35 @@ export async function apiGet<T>(path: string, query?: Record<string, string | nu
       }
     }
   }
-  const response = await fetch(url, { headers: devHeaders() })
-  if (!response.ok) {
-    throw await parseError(response, url.pathname)
-  }
-  if (response.status === 204) {
-    return undefined as T
-  }
-  return response.json() as Promise<T>
+  const response = await fetch(url, { headers: authHeaders() })
+  return handleResponse<T>(response, url.pathname)
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   const url = `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`
-  const response = await fetch(url, {
+  const init: RequestInit = {
     method: 'POST',
-    headers: { ...devHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!response.ok) {
-    throw await parseError(response, path)
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
   }
-  return response.json() as Promise<T>
+  if (body !== undefined) {
+    init.body = JSON.stringify(body)
+  }
+  const response = await fetch(url, init)
+  return handleResponse<T>(response, path)
 }
 
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   const url = `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`
   const response = await fetch(url, {
     method: 'PUT',
-    headers: { ...devHeaders(), 'Content-Type': 'application/json' },
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  if (!response.ok) {
-    throw await parseError(response, path)
-  }
-  return response.json() as Promise<T>
+  return handleResponse<T>(response, path)
 }
 
 export async function apiDelete(path: string): Promise<void> {
   const url = `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`
-  const response = await fetch(url, { method: 'DELETE', headers: devHeaders() })
-  if (!response.ok) {
-    throw await parseError(response, path)
-  }
+  const response = await fetch(url, { method: 'DELETE', headers: authHeaders() })
+  await handleResponse<void>(response, path)
 }

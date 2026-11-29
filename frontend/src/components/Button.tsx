@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 import styles from './Button.module.css'
 
-type Variant = 'default' | 'primary' | 'danger' | 'ghost'
+type Variant = 'default' | 'primary' | 'danger' | 'ghost' | 'ai'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -20,6 +20,7 @@ export function Button({
     variant === 'primary' && styles.primary,
     variant === 'danger' && styles.danger,
     variant === 'ghost' && styles.ghost,
+    variant === 'ai' && styles.ai,
     size === 'small' && styles.small,
     className,
   ]

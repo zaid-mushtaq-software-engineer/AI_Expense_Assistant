@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/Button'
+import { PageHeader } from '../../components/PageHeader'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -106,29 +107,33 @@ export function ExpensesPage() {
   }
 
   const errorMessage =
-    error instanceof Error ? error.message : 'Could not load expenses'
+    error instanceof ApiError
+      ? 'Could not load expenses. Please try again.'
+      : error instanceof Error
+        ? 'Could not load expenses. Please try again.'
+        : 'Could not load expenses'
 
   return (
     <div>
-      <div className={styles.top}>
-        <div>
-          <h1>Expenses</h1>
-          <p className={styles.sub}>Search, filter, and manage your spending</p>
-        </div>
-        <Button
-          variant="primary"
-          onClick={() => {
-            if (isDesktop) {
-              setFormError(null)
-              setAddOpen(true)
-            } else {
-              navigate('/expenses/new')
-            }
-          }}
-        >
-          Add expense
-        </Button>
-      </div>
+      <PageHeader
+        title="Expenses"
+        subtitle="Search, filter, and manage your spending"
+        actions={
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (isDesktop) {
+                setFormError(null)
+                setAddOpen(true)
+              } else {
+                navigate('/expenses/new')
+              }
+            }}
+          >
+            Add expense
+          </Button>
+        }
+      />
 
       <ExpenseFilters
         params={params}

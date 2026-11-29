@@ -33,6 +33,9 @@ import com.expenseassistant.common.exception.GlobalExceptionHandler;
 import com.expenseassistant.security.CurrentUserProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -42,7 +45,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AssistantController.class)
 @Import(GlobalExceptionHandler.class)
-@AutoConfigureMockMvc
+@ImportAutoConfiguration(exclude = {SecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class})
+@AutoConfigureMockMvc(addFilters = false)
 @TestPropertySource(properties = "spring.ai.model.chat=google-genai")
 class AssistantControllerTest {
 

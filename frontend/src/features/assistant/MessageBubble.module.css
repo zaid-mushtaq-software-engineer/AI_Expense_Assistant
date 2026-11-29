@@ -1,0 +1,82 @@
+.bubble {
+  max-width: min(620px, 92%);
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: var(--accent);
+}
+
+.assistant {
+  align-self: flex-start;
+  border-color: var(--border);
+}
+
+.content {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.user .content {
+  color: var(--text-on-accent);
+}
+
+.time {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+  color: var(--text-muted);
+}
+
+.user .time {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.tags {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.rowUser {
+  flex-direction: row-reverse;
+}
+
+.assistantAvatar {
+  background: var(--ai-soft);
+  color: var(--ai);
+}
+
+.userAvatar {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

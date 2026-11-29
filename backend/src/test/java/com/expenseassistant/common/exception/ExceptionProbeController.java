@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.Map;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,6 +41,11 @@ class ExceptionProbeController {
     @GetMapping("/action-expired")
     void actionExpired() {
         throw new PendingActionExpiredException();
+    }
+
+    @GetMapping("/auth-required")
+    void authRequired() {
+        throw new AuthenticationCredentialsNotFoundException("Not authenticated");
     }
 
     @PostMapping("/valid-body")

@@ -39,8 +39,17 @@ class AssistantServiceTest {
         when(conversationService.addUserMessageInNewTransaction(eq(1L), eq(10L), eq("Hello")))
                 .thenReturn(new MessageResponse(1L, MessageRole.USER, "Hello", Instant.now(), List.of()));
 
+        PendingActionService pendingActionService = mock(PendingActionService.class);
+
         AssistantService service = new AssistantService(
-                chatClient, promptProvider, analyticsTools, expenseTools, chatTurnContext, conversationService, "");
+                chatClient,
+                promptProvider,
+                analyticsTools,
+                expenseTools,
+                chatTurnContext,
+                conversationService,
+                pendingActionService,
+                "");
 
         assertThatThrownBy(() -> service.chat(1L, new ChatRequest(null, "Hello")))
                 .isInstanceOf(AiUnavailableException.class)

@@ -3,6 +3,7 @@ package com.expenseassistant.assistant.tools;
 import com.expenseassistant.assistant.dto.PendingActionResponse;
 import com.expenseassistant.assistant.service.ChatTurnContext;
 import com.expenseassistant.assistant.service.CreatedPendingAction;
+import com.expenseassistant.assistant.service.CreateExpensePayload;
 import com.expenseassistant.assistant.service.DeleteExpensePayload;
 import com.expenseassistant.assistant.service.PendingActionFormatter;
 import com.expenseassistant.assistant.service.PendingActionService;
@@ -92,27 +93,35 @@ public class ExpenseTools {
 
     @Tool(
             description =
-                    "Create a new expense for the current user. All parameters must be known from the user — "
-                            + "do not guess. Category must be a valid enum name (e.g. FOOD). Date is yyyy-MM-dd.")
-    public ToolOutcome<ExpenseResult> addExpense(
+                    "Propose creating a new expense for the current user. Does NOT save — the user must confirm "
+                            + "via the app. All parameters must be known from the user — do not guess. Category must be "
+                            + "a valid enum name (e.g. FOOD). Date is yyyy-MM-dd.")
+    public ToolOutcome<PendingResult> proposeExpenseCreation(
             @ToolParam(description = "Amount in INR, greater than 0") BigDecimal amount,
             @ToolParam(description = "Category enum name, e.g. FOOD") String category,
             @ToolParam(description = "Optional description", required = false) String description,
             @ToolParam(description = "Expense date yyyy-MM-dd") String expenseDate,
             ToolContext toolContext) {
-        log.debug("addExpense category={} expenseDate={}", category, expenseDate);
+        log.debug("proposeExpenseCreation category={} expenseDate={}", category, expenseDate);
         return toolSupport.runTool(
-                "addExpense",
+                "proposeExpenseCreation",
                 toolContext,
                 userId -> {
                     ExpenseCategory expenseCategory = AssistantToolSupport.parseCategoryRequired(category);
                     LocalDate date = AssistantToolSupport.parseIsoDate(expenseDate);
                     String desc = StringUtils.hasText(description) ? description.trim() : null;
                     CreateExpenseRequest request = new CreateExpenseRequest(amount, expenseCategory, desc, date);
-                    return expenseService.create(userId, request);
+                    expenseWriteValidator.validate(request);
+                    String summary = pendingActionFormatter.formatCreate(request);
+                    return pendingActionService.create(
+                            userId,
+                            AssistantToolSupport.conversationIdFrom(toolContext),
+                            PendingActionType.CREATE_EXPENSE,
+                            new CreateExpensePayload(request),
+                            summary);
                 },
-                this::toExpenseResult,
-                "Could not add the expense.");
+                this::toPendingResult,
+                "Could not propose creating the expense.");
     }
 
     @Tool(

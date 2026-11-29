@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react'
-import { useToast } from '../../components/Toast'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button } from '../../components/Button'
-import { ErrorBanner } from '../../components/ErrorBanner'
-import { MoneyText } from '../../components/MoneyText'
-import { SkeletonRows } from '../../components/Skeleton'
+import { useAuth } from '../../auth/AuthContext'
 import { listExpenses } from '../../api/expenses.api'
 import { queryKeys } from '../../api/queryKeys'
-import { monthYearLabel } from '../../utils/dates'
-import { formatDate } from '../../utils/dates'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { CategoryChip } from '../../components/CategoryChip'
+import { ErrorBanner } from '../../components/ErrorBanner'
+import { IconSparkles } from '../../components/icons/Icons'
+import { MoneyText } from '../../components/MoneyText'
+import { SkeletonRows } from '../../components/Skeleton'
+import { useToast } from '../../components/Toast'
+import { monthYearLabel, formatDate } from '../../utils/dates'
+import { useIsDesktopNav } from '../../hooks/useMediaQuery'
+import { useAssistant } from '../assistant/AssistantContext'
 import { CategoryDonut } from '../analytics/CategoryDonut'
 import { MonthlyBars, monthlyBarsFromSummaries } from '../analytics/MonthlyBars'
 import { getLastSixMonthPairs, useLastSixMonths } from '../analytics/hooks/useLastSixMonths'
@@ -19,11 +24,18 @@ import { AddExpenseModal } from '../expenses/AddExpenseModal'
 import type { ExpenseFormValues } from '../expenses/expenseFormSchema'
 import { toCreatePayload } from '../expenses/expenseFormSchema'
 import { mutationMessage, useExpenseMutations } from '../expenses/useExpenseMutations'
-import { useIsDesktopNav } from '../../hooks/useMediaQuery'
-import { useNavigate } from 'react-router-dom'
 import styles from './DashboardPage.module.css'
 
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
 export function DashboardPage() {
+  const { user } = useAuth()
+  const { openNew } = useAssistant()
   const now = new Date()
   const year = now.getFullYear()
   const month = now.getMonth() + 1
@@ -73,25 +85,42 @@ export function DashboardPage() {
   }
 
   const loading = monthly.isLoading || recent.isLoading
+  const displayName = user?.name?.split(/\s+/)[0] ?? 'there'
 
   return (
     <div>
-      <div className={styles.top}>
-        <div>
-          <h1>{monthYearLabel(year, month)}</h1>
-          <p className={styles.sub}>Your spending so far this month</p>
+      <div className={styles.welcome}>
+        <h1 className={styles.greeting}>
+          {greeting()}, {displayName}
+        </h1>
+        <p className={styles.sub}>
+          {monthYearLabel(year, month)} — your spending overview
+        </p>
+      </div>
+
+      <Card variant="ai" className={styles.aiCard} interactive>
+        <div className={styles.aiCardText}>
+          <h2>AI expense assistant</h2>
+          <p>Ask about your real spending, compare months, or log expenses in plain language.</p>
         </div>
-        <div className={styles.actions}>
-          <Button disabled title="Coming in Stage 9">
-            Ask the assistant
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => (isDesktop ? setAddOpen(true) : navigate('/expenses/new'))}
-          >
-            Add expense
+        <div className={styles.aiActions}>
+          <Button variant="ai" onClick={openNew}>
+            <IconSparkles size={18} />
+            Ask assistant
           </Button>
         </div>
+      </Card>
+
+      <div className={styles.actions} style={{ marginBottom: 16 }}>
+        <Button
+          variant="primary"
+          onClick={() => (isDesktop ? setAddOpen(true) : navigate('/expenses/new'))}
+        >
+          Add expense
+        </Button>
+        <Button variant="ghost" onClick={() => navigate('/analytics')}>
+          Full analytics
+        </Button>
       </div>
 
       {(monthly.isError || recent.isError) && (
@@ -118,44 +147,38 @@ export function DashboardPage() {
           />
 
           <div className={styles.grid2}>
-            <section className={styles.card}>
-              <h2>Where the money went</h2>
+            <section className={styles.sectionCard}>
+              <h2 className={styles.sectionTitle}>Where the money went</h2>
               <CategoryDonut categories={monthly.data.categories} />
             </section>
-            <section className={styles.card}>
-              <h2>Last 6 months</h2>
+            <section className={styles.sectionCard}>
+              <h2 className={styles.sectionTitle}>Last 6 months</h2>
               <MonthlyBars months={barMonths} />
             </section>
           </div>
 
-          <section className={`${styles.card}`} style={{ marginTop: 16 }}>
-            <h2>Recent expenses</h2>
+          <section className={styles.sectionCard} style={{ marginTop: 16 }}>
+            <h2 className={styles.sectionTitle}>Recent expenses</h2>
             {recent.data && recent.data.content.length === 0 && (
-              <p style={{ color: 'var(--mut)' }}>No expenses yet.</p>
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>No expenses yet.</p>
             )}
             {recent.data && recent.data.content.length > 0 && (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th className={styles.right}>Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recent.data.content.map((e) => (
-                    <tr key={e.id}>
-                      <td className="num">{formatDate(e.expenseDate)}</td>
-                      <td>
-                        <Link to={`/expenses/${e.id}`}>{e.description || 'Expense'}</Link>
-                      </td>
-                      <td className={styles.right}>
-                        <MoneyText amount={e.amount} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className={styles.recentList}>
+                {recent.data.content.map((e) => (
+                  <Link key={e.id} to={`/expenses/${e.id}`} className={styles.recentRow}>
+                    <div className={styles.recentMain}>
+                      <span className={styles.recentDesc}>{e.description || 'Expense'}</span>
+                      <div className={styles.recentMeta}>
+                        <span className="num">{formatDate(e.expenseDate)}</span>
+                        <CategoryChip category={e.category} />
+                      </div>
+                    </div>
+                    <span className={`${styles.recentAmount} num`}>
+                      <MoneyText amount={e.amount} />
+                    </span>
+                  </Link>
+                ))}
+              </div>
             )}
           </section>
         </>

@@ -1,11 +1,14 @@
 package com.expenseassistant.assistant.service;
 
+import com.expenseassistant.assistant.dto.PendingActionResponse;
 import com.expenseassistant.common.exception.PendingActionExpiredException;
 import com.expenseassistant.common.exception.ResourceNotFoundException;
 import com.expenseassistant.expense.service.ExpenseService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,6 +40,16 @@ public class PendingActionService {
         Instant expiresAt = clock.instant().plus(properties.getTtlMinutes(), ChronoUnit.MINUTES);
         pending.put(id, new PendingAction(id, userId, conversationId, type, expiresAt, summary, payload));
         return new CreatedPendingAction(id, expiresAt, type, summary);
+    }
+
+    public Optional<PendingActionResponse> findLatestActiveForConversation(Long userId, Long conversationId) {
+        Instant now = clock.instant();
+        return pending.values().stream()
+                .filter(a -> a.userId().equals(userId))
+                .filter(a -> Objects.equals(a.conversationId(), conversationId))
+                .filter(a -> a.expiresAt().isAfter(now))
+                .max(Comparator.comparing(PendingAction::expiresAt))
+                .map(a -> new PendingActionResponse(a.id(), a.type(), a.summary(), a.expiresAt()));
     }
 
     public Optional<PendingAction> findOwned(Long userId, UUID actionId) {
@@ -85,6 +98,10 @@ public class PendingActionService {
 
     private void dispatch(PendingAction action, Long userId) {
         switch (action.type()) {
+            case CREATE_EXPENSE -> {
+                CreateExpensePayload payload = (CreateExpensePayload) action.payload();
+                expenseService.create(userId, payload.request());
+            }
             case DELETE_EXPENSE -> {
                 DeleteExpensePayload payload = (DeleteExpensePayload) action.payload();
                 expenseService.delete(userId, payload.expenseId());

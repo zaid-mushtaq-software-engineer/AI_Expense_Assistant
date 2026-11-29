@@ -1,3 +1,4 @@
 package com.expenseassistant.assistant.service;
 
-public sealed interface PendingActionPayload permits DeleteExpensePayload, UpdateExpensePayload {}
+public sealed interface PendingActionPayload
+        permits CreateExpensePayload, DeleteExpensePayload, UpdateExpensePayload {}

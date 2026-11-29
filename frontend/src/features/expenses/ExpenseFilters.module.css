@@ -4,15 +4,20 @@
   gap: 8px;
   margin-bottom: 16px;
   align-items: flex-end;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .bar input,
 .bar select {
-  padding: 8px 10px;
-  border: 1px solid #cbd3dd;
-  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
-  background: #fff;
+  background: var(--canvas);
+  color: var(--text-primary);
 }
 
 .search {
