@@ -1,6 +1,10 @@
 spring:
   application:
     name: expense-assistant
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
   ai:
     chat:
       memory:
@@ -16,6 +20,8 @@ spring:
           options:
             model: gemini-3.5-flash-lite
             max-output-tokens: 1024
+            # Required for Gemini 3.x tool loops (thought_signature passback); see Spring AI Google GenAI docs.
+            include-thoughts: true
     retry:
       max-attempts: 3
       backoff:
@@ -25,11 +31,23 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    max-http-form-post-size: 64KB
+    max-swallow-size: 64KB
 
 app:
   timezone: Asia/Kolkata
   pending-action:
     ttl-minutes: 10
+  jwt:
+    secret: ${JWT_SECRET}
+    expires-in: 3600
+  rate-limit:
+    enabled: true
+    auth-max-requests: 30
+    auth-window-seconds: 60
+    assistant-max-requests: 40
+    assistant-window-seconds: 60
 
 management:
   endpoints:

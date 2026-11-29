@@ -6,10 +6,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -20,10 +22,14 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final String VALIDATION_ERROR = "VALIDATION_ERROR";
+    private static final String EMAIL_ALREADY_EXISTS = "EMAIL_ALREADY_EXISTS";
+    private static final String INVALID_CREDENTIALS = "INVALID_CREDENTIALS";
     private static final String NOT_FOUND = "NOT_FOUND";
     private static final String AI_UNAVAILABLE = "AI_UNAVAILABLE";
     private static final String ACTION_EXPIRED = "ACTION_EXPIRED";
     private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+    private static final String UNAUTHORIZED = "UNAUTHORIZED";
+    private static final String AUTH_REQUIRED_MESSAGE = "Authentication required";
     private static final String GENERIC_INTERNAL_MESSAGE = "An unexpected error occurred";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -68,6 +74,59 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
         String message = "Invalid value for parameter '%s'".formatted(ex.getName());
         return respond(HttpStatus.BAD_REQUEST, VALIDATION_ERROR, message, request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyExists(
+            EmailAlreadyExistsException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.CONFLICT,
+                EMAIL_ALREADY_EXISTS,
+                ex.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationCredentialsNotFound(
+            AuthenticationCredentialsNotFoundException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.UNAUTHORIZED,
+                UNAUTHORIZED,
+                AUTH_REQUIRED_MESSAGE,
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(
+            InvalidCredentialsException ex, HttpServletRequest request) {
+        return respond(
+                HttpStatus.UNAUTHORIZED,
+                INVALID_CREDENTIALS,
+                InvalidCredentialsException.standardMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (ex.getMessage() != null && ex.getMessage().contains("uk_users_email")) {
+            return respond(
+                    HttpStatus.CONFLICT,
+                    EMAIL_ALREADY_EXISTS,
+                    "Email is already registered",
+                    request.getRequestURI(),
+                    null);
+        }
+        log.error("Data integrity violation on {}", request.getRequestURI(), ex);
+        return respond(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                INTERNAL_ERROR,
+                GENERIC_INTERNAL_MESSAGE,
+                request.getRequestURI(),
+                null);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

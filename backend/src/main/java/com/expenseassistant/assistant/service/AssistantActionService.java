@@ -40,6 +40,7 @@ public class AssistantActionService {
         String summary = action.summary();
         pendingActionService.confirm(userId, actionId);
         String content = switch (action.type()) {
+            case CREATE_EXPENSE -> formatter.confirmCreateMessage(summary);
             case DELETE_EXPENSE -> formatter.confirmDeleteMessage(summary);
             case UPDATE_EXPENSE -> formatter.confirmUpdateMessage(summary);
         };

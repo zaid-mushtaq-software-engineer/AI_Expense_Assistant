@@ -6,15 +6,34 @@
 .label {
   font-weight: 600;
   font-size: 14px;
+  color: var(--text-primary);
 }
 
 .input {
   padding: 11px 12px;
-  border: 1px solid #cbd3dd;
-  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
   width: 100%;
-  background: #fff;
+  background: var(--surface);
+  color: var(--text-primary);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .error {

@@ -15,6 +15,7 @@ import com.expenseassistant.conversation.mapper.ConversationMapper;
 import com.expenseassistant.conversation.service.ConversationService;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,12 +32,16 @@ public class AssistantService {
 
     private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
 
+    private static final Set<String> PENDING_TOOL_NAMES =
+            Set.of("proposeExpenseCreation", "proposeExpenseDeletion", "proposeExpenseUpdate");
+
     private final ChatClient chatClient;
     private final SystemPromptProvider systemPromptProvider;
     private final AnalyticsTools analyticsTools;
     private final ExpenseTools expenseTools;
     private final ChatTurnContext chatTurnContext;
     private final ConversationService conversationService;
+    private final PendingActionService pendingActionService;
     private final String apiKey;
 
     public AssistantService(
@@ -46,6 +51,7 @@ public class AssistantService {
             ExpenseTools expenseTools,
             ChatTurnContext chatTurnContext,
             ConversationService conversationService,
+            PendingActionService pendingActionService,
             @Value("${spring.ai.google.genai.api-key:}") String apiKey) {
         this.chatClient = chatClient;
         this.systemPromptProvider = systemPromptProvider;
@@ -53,6 +59,7 @@ public class AssistantService {
         this.expenseTools = expenseTools;
         this.chatTurnContext = chatTurnContext;
         this.conversationService = conversationService;
+        this.pendingActionService = pendingActionService;
         this.apiKey = apiKey;
     }
 
@@ -91,8 +98,8 @@ public class AssistantService {
             if (!StringUtils.hasText(reply)) {
                 throw new AiUnavailableException();
             }
-            PendingActionResponse pendingAction = chatTurnContext.getPendingAction().orElse(null);
             List<String> toolsUsed = chatTurnContext.getToolsUsed();
+            PendingActionResponse pendingAction = resolvePendingAction(userId, conversationId, toolsUsed);
             String pendingActionId =
                     pendingAction != null ? pendingAction.actionId().toString() : null;
             ChatMessageMetadata metadata = ConversationMapper.buildAssistantMetadata(
@@ -117,6 +124,21 @@ public class AssistantService {
             logUnavailable(userId, conversationId, started, wrapped);
             throw wrapped;
         }
+    }
+
+    private PendingActionResponse resolvePendingAction(
+            Long userId, Long conversationId, List<String> toolsUsed) {
+        PendingActionResponse fromContext = chatTurnContext.getPendingAction().orElse(null);
+        if (fromContext != null) {
+            return fromContext;
+        }
+        boolean proposed = toolsUsed.stream().anyMatch(PENDING_TOOL_NAMES::contains);
+        if (!proposed) {
+            return null;
+        }
+        return pendingActionService
+                .findLatestActiveForConversation(userId, conversationId)
+                .orElse(null);
     }
 
     private void requireApiKey() {

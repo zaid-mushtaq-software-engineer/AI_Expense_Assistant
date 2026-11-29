@@ -7,24 +7,34 @@
 
 .seg {
   display: inline-flex;
-  background: #e8ecf1;
-  border-radius: 9px;
-  padding: 3px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
   flex-wrap: wrap;
 }
 
 .seg button {
   border: 0;
   background: none;
-  padding: 6px 12px;
-  border-radius: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
   font-weight: 600;
-  color: var(--mut);
+  font-size: 13px;
+  color: var(--text-muted);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.seg button:hover {
+  color: var(--text-primary);
 }
 
 .on {
-  background: #fff;
-  color: var(--ink);
+  background: var(--surface) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 .custom {
@@ -34,8 +44,10 @@
 }
 
 .custom input {
-  padding: 8px 10px;
-  border: 1px solid #cbd3dd;
-  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
+  background: var(--canvas);
+  color: var(--text-primary);
 }

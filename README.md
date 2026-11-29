@@ -10,7 +10,7 @@ Design docs: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) · Implementat
 |-----------|---------|--------|
 | Java | 21 | LTS |
 | Spring Boot | **3.4.6** | Pinned in `backend/pom.xml`; [start.spring.io](https://start.spring.io) currently offers Boot 4.x only — we stay on 3.4.x until Spring AI compatibility for Boot 4 is verified for this project |
-| Spring AI | **1.1.0** | BOM in `backend/pom.xml`; Google GenAI starter (Gemini Developer API) |
+| Spring AI | **1.1.6** | BOM in `backend/pom.xml`; Google GenAI starter (Gemini Developer API); 1.1.6+ for Gemini 3 tool `thought_signature` handling |
 | MySQL | 8.4 | Docker image in `docker-compose.yml` |
 
 ## Prerequisites
@@ -30,16 +30,22 @@ The app uses **MySQL 8.4** with database `expense_assistant`, charset `utf8mb4`,
 
 **Schema management:** `spring.jpa.hibernate.ddl-auto=validate` — Hibernate does not create or alter tables. All schema changes come from **Flyway** migrations (`V1` `users`, `V2` `expenses`, …). See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md).
 
-### Dev identity (Stage 1C — remove in Stage 10D)
+### Authentication (Stage 10)
 
-Until JWT auth exists, the `dev` profile uses `DevCurrentUserProvider` so services can take a real `userId`:
+All APIs except `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and actuator health require **`Authorization: Bearer <accessToken>`**.
 
-- Default user: `app.dev-user-id` (default **1**), seeded as `dev-user-a@example.com` / password `password`.
-- Second test user: id **2** (`dev-user-b@example.com`, same password).
-- Override in Postman or curl with header **`X-Dev-User-Id: 2`** to exercise isolation between users.
-- Postman: import [`postman/AI_Expense_Assistant.postman_collection.json`](postman/AI_Expense_Assistant.postman_collection.json) and [`postman/Local_Dev.postman_environment.json`](postman/Local_Dev.postman_environment.json) (Stage 2H).
+1. Set **`JWT_SECRET`** in `.env` (≥ 32 characters; see `.env.example`).
+2. Register or log in via the React app, or:
 
-Seed data is applied only from `classpath:db/migration/dev` (enabled in `application-dev.yml`, not in production profile config). The app **refuses to start** if both `dev` and `prod` profiles are active while the dev provider is registered.
+   ```bash
+   curl -s -X POST http://localhost:8080/api/v1/auth/register \
+     -H 'Content-Type: application/json' \
+     -d '{"name":"Dev User","email":"you@example.com","password":"password1"}'
+   ```
+
+3. Use the returned `accessToken` on subsequent requests.
+
+Postman: import [`postman/AI_Expense_Assistant.postman_collection.json`](postman/AI_Expense_Assistant.postman_collection.json) and [`postman/Local_Dev.postman_environment.json`](postman/Local_Dev.postman_environment.json). Run **Auth → Login** (or Register) first so `{{accessToken}}` is set.
 
 ### 0B verification checklist
 
@@ -67,6 +73,7 @@ Flyway may warn that MySQL 8.4 is newer than its tested range; safe to ignore fo
    ```bash
    cp .env.example .env
    # edit .env if needed; default DB_PASSWORD=change_me matches compose
+   # set JWT_SECRET to at least 32 characters (required for Stage 10)
    ```
 
 3. Run the backend (from repo root, export vars or use your shell’s dotenv support):
@@ -88,7 +95,7 @@ Flyway may warn that MySQL 8.4 is newer than its tested range; safe to ignore fo
 2. In `.env`, set `GEMINI_API_KEY` and `SPRING_AI_MODEL_CHAT=google-genai` (without both, the backend still starts but AI beans stay off).
 3. With the backend running under the `dev` profile and `GEMINI_API_KEY` set, the assistant chat API is available at `POST /api/v1/assistant/chat` (see Stage 5C below). If `SPRING_AI_MODEL_CHAT` is unset, the backend still starts but assistant beans stay off.
 
-   **Free tier (default model `gemini-3.5-flash-lite`):** about 15 requests/min and 500 requests/day per Google Cloud project (shared across all API keys in that project). Live limits: [AI Studio → Rate limits](https://aistudio.google.com/rate-limit). Do not send real customer PII on the free tier (Google may use prompts for model improvement). Gemini 3.5+ models do not use custom `temperature` in `application.yml`; output length is capped via `max-output-tokens`. For stronger reasoning experiments only, you can switch to `gemini-3.8-flash` in `application.yml` (much lower quota: ~5 RPM / 20 RPD).
+   **Free tier (default model `gemini-3.5-flash-lite`):** about 15 requests/min and 500 requests/day per Google Cloud project (shared across all API keys in that project). Live limits: [AI Studio → Rate limits](https://aistudio.google.com/rate-limit). Do not send real customer PII on the free tier (Google may use prompts for model improvement). Gemini 3.5+ models do not use custom `temperature` in `application.yml`; output length is capped via `max-output-tokens`. **`spring.ai.google.genai.chat.options.include-thoughts: true`** is enabled in `application.yml` so tool calling (e.g. `addExpense`) completes without HTTP 400 `thought_signature` errors (needs Spring AI **1.1.6+**). For stronger reasoning experiments only, you can switch to `gemini-3.8-flash` in `application.yml` (much lower quota: ~5 RPM / 20 RPD). If tools still fail, fall back to `gemini-2.5-flash` in the same `model` property.
 
 ### System prompt (Stage 5B)
 
@@ -104,7 +111,7 @@ curl -s -X POST http://localhost:8080/api/v1/assistant/chat \
   -d '{"message":"What is today'\''s date?"}'
 ```
 
-Expect `{"reply":"..."}`. Empty `message` → **400** `VALIDATION_ERROR`. Missing/invalid API key or provider errors → **503** `AI_UNAVAILABLE`. Optional header `X-Dev-User-Id` selects the dev user (same as other APIs until Stage 10).
+Expect a `ChatResponse` body. Empty `message` → **400** `VALIDATION_ERROR`. Missing/invalid API key or provider errors → **503** `AI_UNAVAILABLE`. Send a valid JWT (same as other APIs).
 
 Try also: `"What did I spend this month?"` — the assistant should call **`getTotalSpending`** and match your analytics API (Stage 7A). Manual expense APIs keep working when the LLM is down.
 
@@ -120,7 +127,7 @@ curl -s -X POST http://localhost:8080/api/v1/assistant/chat \
   -d '{"message":"How much did I spend this month?"}'
 ```
 
-The reply total should match `totalAmount` for the same date range and user. Use `X-Dev-User-Id: 2` to verify isolation. Tool call logging: `com.expenseassistant.assistant.tools` at DEBUG in the `dev` profile.
+The reply total should match `totalAmount` for the same date range and user. Log in as two different users to verify isolation. Tool call logging: `com.expenseassistant.assistant.tools` at DEBUG in the `dev` profile.
 
 ### Analytics tools (Stage 7B)
 

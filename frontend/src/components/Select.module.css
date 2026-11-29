@@ -6,15 +6,24 @@
 .label {
   font-weight: 600;
   font-size: 14px;
+  color: var(--text-primary);
 }
 
 .select {
-  padding: 8px 10px;
-  border: 1px solid #cbd3dd;
-  border-radius: var(--radius-control);
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
-  background: #fff;
+  background: var(--surface);
+  color: var(--text-primary);
   width: 100%;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .error {

@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -17,13 +20,22 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = ExceptionProbeController.class)
 @Import(GlobalExceptionHandler.class)
-@AutoConfigureMockMvc
+@ImportAutoConfiguration(exclude = {SecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class})
+@AutoConfigureMockMvc(addFilters = false)
 class GlobalExceptionHandlerTest {
 
     private static final String BASE = "/api/v1/_test/exceptions";
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void authCredentialsNotFound_returns401() throws Exception {
+        mockMvc.perform(get(BASE + "/auth-required"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("Authentication required"));
+    }
 
     @Test
     void notFound_returnsStandardShape() throws Exception {

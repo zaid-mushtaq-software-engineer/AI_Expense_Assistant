@@ -1,7 +1,12 @@
 .row {
   height: 42px;
-  border-radius: var(--radius-control);
-  background: linear-gradient(90deg, #e8ecf1 25%, #f4f6f8 50%, #e8ecf1 75%);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--surface-hover) 25%,
+    var(--surface) 50%,
+    var(--surface-hover) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.2s ease infinite;
   margin-bottom: 8px;
@@ -19,6 +24,6 @@
 @media (prefers-reduced-motion: reduce) {
   .row {
     animation: none;
-    background: #e8ecf1;
+    background: var(--surface-hover);
   }
 }

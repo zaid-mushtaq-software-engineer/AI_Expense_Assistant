@@ -36,6 +36,30 @@ export interface PageResponse<T> {
   totalPages: number
 }
 
+export interface UserResponse {
+  id: number
+  name: string
+  email: string
+}
+
+export interface AuthResponse {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  user: UserResponse
+}
+
+export interface RegisterRequest {
+  name: string
+  email: string
+  password: string
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
 export interface ErrorResponse {
   timestamp: string
   status: number
@@ -117,4 +141,60 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   BILLS: 'Bills',
   TRAVEL: 'Travel',
   OTHER: 'Other',
+}
+
+export type MessageRole = 'USER' | 'ASSISTANT'
+
+export interface MessageResponse {
+  id: number
+  role: MessageRole
+  content: string
+  createdAt: string
+  toolsUsed?: string[]
+}
+
+export interface ChatRequest {
+  conversationId?: number
+  message: string
+}
+
+export type PendingActionType = 'CREATE_EXPENSE' | 'DELETE_EXPENSE' | 'UPDATE_EXPENSE'
+
+export interface PendingActionResponse {
+  actionId: string
+  type: PendingActionType
+  summary: string
+  expiresAt: string
+}
+
+export interface ChatResponse {
+  conversationId: number
+  conversationTitle: string
+  userMessage: MessageResponse
+  assistantMessage: MessageResponse
+  pendingAction: PendingActionResponse | null
+}
+
+export type ActionResultStatus = 'CONFIRMED' | 'CANCELLED'
+
+export interface ActionResultResponse {
+  actionId: string
+  status: ActionResultStatus
+  message: MessageResponse
+}
+
+export interface ConversationSummaryResponse {
+  id: number
+  title: string
+  createdAt: string
+  updatedAt: string
+  lastMessagePreview: string
+}
+
+export interface ConversationDetailResponse {
+  id: number
+  title: string
+  createdAt: string
+  updatedAt: string
+  messageCount: number
 }

@@ -32,7 +32,7 @@ class SystemPromptProviderTest {
         assertThat(rendered).contains("getCategorySpending");
         assertThat(rendered).contains("getMonthlySummary");
         assertThat(rendered).contains("searchExpenses");
-        assertThat(rendered).contains("addExpense");
+        assertThat(rendered).contains("proposeExpenseCreation");
         assertThat(rendered).contains("proposeExpenseDeletion");
         assertThat(rendered).contains("proposeExpenseUpdate");
         assertThat(rendered).contains("Missing amount");

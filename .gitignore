@@ -1,7 +1,12 @@
 # Environment
 .env
 .env.local
-*.env
+.env
+!.env.example
+frontend/.env
+frontend/.env.local
+frontend/.env.development
+!frontend/.env.example
 
 # Backend
 backend/target/

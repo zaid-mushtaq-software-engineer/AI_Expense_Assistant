@@ -2,3 +2,8 @@ spring:
   ai:
     model:
       chat: none
+
+app:
+  jwt:
+    secret: test-jwt-secret-at-least-32-bytes-long!!!
+    expires-in: 3600

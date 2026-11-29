@@ -1,0 +1,47 @@
+.chatApp {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: calc(100vh - 40px);
+  margin: -20px -24px;
+  width: calc(100% + 48px);
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.desktopSidebar {
+  min-height: 0;
+}
+
+.paneWrap {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.historyLink {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .chatApp {
+    grid-template-columns: 1fr;
+    margin: -12px -10px;
+    width: calc(100% + 20px);
+    height: calc(100vh - 120px);
+    border-radius: var(--radius-sm);
+  }
+}

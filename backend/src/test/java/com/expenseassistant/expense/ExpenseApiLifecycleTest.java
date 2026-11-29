@@ -10,7 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.expenseassistant.security.DevCurrentUserProvider;
+import com.expenseassistant.support.AuthTestSupport;
+import com.expenseassistant.support.AuthTestSupport.AuthCredentials;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -29,7 +30,6 @@ import org.springframework.test.web.servlet.MvcResult;
 class ExpenseApiLifecycleTest {
 
     private static final String EXPENSES = "/api/v1/expenses";
-    private static final String USER_HEADER = DevCurrentUserProvider.DEV_USER_HEADER;
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,6 +39,11 @@ class ExpenseApiLifecycleTest {
 
     @Test
     void fullCrudLifecycle_withTwoUserIsolation() throws Exception {
+        AuthCredentials userA = AuthTestSupport.register(mockMvc, objectMapper);
+        AuthCredentials userB = AuthTestSupport.register(mockMvc, objectMapper);
+        String tokenA = AuthTestSupport.bearer(userA.accessToken());
+        String tokenB = AuthTestSupport.bearer(userB.accessToken());
+
         LocalDate expenseDate = LocalDate.now().minusDays(1);
         String createJson =
                 """
@@ -52,7 +57,7 @@ class ExpenseApiLifecycleTest {
                         .formatted(expenseDate);
 
         MvcResult createResult = mockMvc.perform(post(EXPENSES)
-                        .header(USER_HEADER, "1")
+                        .header("Authorization", tokenA)
                         .contentType(APPLICATION_JSON)
                         .content(createJson))
                 .andExpect(status().isCreated())
@@ -64,14 +69,14 @@ class ExpenseApiLifecycleTest {
         long updatedAtBeforeMs = Instant.parse(created.get("updatedAt").asText()).toEpochMilli();
 
         mockMvc.perform(get(EXPENSES)
-                        .header(USER_HEADER, "1")
+                        .header("Authorization", tokenA)
                         .queryParam("category", "FOOD")
                         .queryParam("q", "lifecycle"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.id==" + id + ")]").exists());
 
         MvcResult updateResult = mockMvc.perform(put(EXPENSES + "/" + id)
-                        .header(USER_HEADER, "1")
+                        .header("Authorization", tokenA)
                         .contentType(APPLICATION_JSON)
                         .content(
                                 """
@@ -95,39 +100,42 @@ class ExpenseApiLifecycleTest {
                 .isEqualTo(Instant.parse(created.get("createdAt").asText()).toEpochMilli());
         assertThat(updatedAtAfterMs).isGreaterThanOrEqualTo(updatedAtBeforeMs);
 
-        mockMvc.perform(get(EXPENSES + "/" + id).header(USER_HEADER, "2"))
+        mockMvc.perform(get(EXPENSES + "/" + id).header("Authorization", tokenB))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(put(EXPENSES + "/" + id)
-                        .header(USER_HEADER, "2")
+                        .header("Authorization", tokenB)
                         .contentType(APPLICATION_JSON)
                         .content(createJson))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete(EXPENSES + "/" + id).header(USER_HEADER, "2"))
+        mockMvc.perform(delete(EXPENSES + "/" + id).header("Authorization", tokenB))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get(EXPENSES + "/" + id).header(USER_HEADER, "1"))
+        mockMvc.perform(get(EXPENSES + "/" + id).header("Authorization", tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value("lifecycle updated"));
 
-        mockMvc.perform(delete(EXPENSES + "/" + id).header(USER_HEADER, "1"))
+        mockMvc.perform(delete(EXPENSES + "/" + id).header("Authorization", tokenA))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(EXPENSES + "/" + id).header(USER_HEADER, "1"))
+        mockMvc.perform(get(EXPENSES + "/" + id).header("Authorization", tokenA))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete(EXPENSES + "/" + id).header(USER_HEADER, "1"))
+        mockMvc.perform(delete(EXPENSES + "/" + id).header("Authorization", tokenA))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void listReturnsOnlyCallerRows() throws Exception {
-        mockMvc.perform(get(EXPENSES).header(USER_HEADER, "1"))
+        AuthCredentials userA = AuthTestSupport.register(mockMvc, objectMapper);
+        AuthCredentials userB = AuthTestSupport.register(mockMvc, objectMapper);
+
+        mockMvc.perform(get(EXPENSES).header("Authorization", AuthTestSupport.bearer(userA.accessToken())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(greaterThanOrEqualTo(0)));
 
-        mockMvc.perform(get(EXPENSES).header(USER_HEADER, "2"))
+        mockMvc.perform(get(EXPENSES).header("Authorization", AuthTestSupport.bearer(userB.accessToken())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(greaterThanOrEqualTo(0)));
     }

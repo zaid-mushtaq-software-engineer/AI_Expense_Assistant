@@ -1,5 +1,8 @@
 .tableWrap {
   overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .table {
@@ -7,18 +10,36 @@
   border-collapse: collapse;
 }
 
+thead {
+  position: sticky;
+  top: 0;
+  background: var(--surface-hover);
+  z-index: 1;
+}
+
 th {
   text-align: left;
-  color: var(--mut);
+  color: var(--text-muted);
   font-weight: 600;
-  font-size: 13px;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
 }
 
 td {
-  padding: 11px 6px;
-  border-bottom: 1px solid var(--line);
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+tbody tr {
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+tbody tr:hover {
+  background: var(--surface-hover);
 }
 
 .right {
@@ -27,6 +48,7 @@ td {
 
 .rowLink {
   color: inherit;
+  font-weight: 600;
 }
 
 .rowLink:hover {
@@ -47,12 +69,13 @@ td {
 }
 
 .card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 14px;
   display: grid;
   gap: 8px;
+  box-shadow: var(--shadow-sm);
 }
 
 .cardTop {
