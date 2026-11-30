@@ -14,6 +14,20 @@ public class CorsProperties {
     }
 
     public void setAllowedOrigins(List<String> allowedOrigins) {
-        this.allowedOrigins = allowedOrigins;
+        this.allowedOrigins = new ArrayList<>();
+        if (allowedOrigins == null) {
+            return;
+        }
+        for (String entry : allowedOrigins) {
+            if (entry == null || entry.isBlank()) {
+                continue;
+            }
+            for (String part : entry.split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) {
+                    this.allowedOrigins.add(trimmed);
+                }
+            }
+        }
     }
 }
