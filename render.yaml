@@ -1,0 +1,26 @@
+# Optional Render Blueprint — link repo in Render Dashboard and apply this file, or configure manually per docs/DEPLOYMENT_GUIDE.md.
+services:
+  - type: web
+    name: expense-assistant-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_AI_MODEL_CHAT
+        value: google-genai
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false

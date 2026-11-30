@@ -30,7 +30,7 @@ spring:
         max-interval: 15s
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   tomcat:
     max-http-form-post-size: 64KB
     max-swallow-size: 64KB
